@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Happy Birthday</title>
+  <meta name="theme-color" content="#160c11" />
+  <meta name="description" content="A little surprise, made with love." />
+  <meta property="og:title" content="A little surprise for you" />
+  <meta property="og:description" content="Made with love. Open it when you're ready." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤍</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Pinyon+Script&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Atmosphere layers -->
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+  <canvas id="bokeh" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <!-- Intro: password lock, then a garden of blooming flowers -->
+  <div id="intro">
+    <div class="lock" id="lock">
+      <div class="lock-seal" id="lock-seal">P</div>
+      <p class="eyebrow">For your eyes only</p>
+      <h1 class="lock-title">Hello, beautiful</h1>
+      <p class="lock-sub" id="lock-sub">Enter the password to open your surprise</p>
+      <div class="lock-wait" id="lock-wait" hidden>
+        <div class="countdown lock-cd">
+          <div class="cd"><span id="w-d">00</span><small>Days</small></div>
+          <div class="cd"><span id="w-h">00</span><small>Hours</small></div>
+          <div class="cd"><span id="w-m">00</span><small>Minutes</small></div>
+          <div class="cd"><span id="w-s">00</span><small>Seconds</small></div>
+        </div>
+        <p class="lock-note">Patience, my love. It's worth the wait.</p>
+      </div>
+      <form id="lock-form" autocomplete="off" novalidate>
+        <input id="pw" type="password" placeholder="Password" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" aria-label="Password" />
+        <button type="submit" class="btn">Unlock</button>
+      </form>
+      <p class="lock-msg" id="lock-msg" aria-live="polite"></p>
+    </div>
+    <div class="garden" id="garden" aria-hidden="true"></div>
+    <div class="flash"></div>
+  </div>
+
+  <button id="music-btn" class="music-btn" aria-label="Play or pause music" hidden>
+    <span></span><span></span><span></span><span></span>
+  </button>
+
+  <main id="main">
+    <!-- HERO -->
+    <section id="hero" class="hero">
+      <div class="hero-frame" id="hero-frame" hidden>
+        <div class="hero-frame-inner"><img id="hero-img" alt="" /></div>
+      </div>
+      <p class="eyebrow hero-date" id="hero-date"></p>
+      <h1 class="hb-title">
+        <span class="line1" id="hb-line1">Happy Birthday</span>
+        <span class="name gold" id="hb-name"></span>
+      </h1>
+      <p class="subtitle" id="subtitle"></p>
+      <div class="ornament hero-orn"><span></span><i></i><span></span></div>
+      <p class="hero-msg" id="hero-msg"></p>
+      <a href="#countdown" class="scroll-cue"><span>Scroll</span><i></i></a>
+    </section>
+
+    <!-- COUNTDOWN -->
+    <section id="countdown" class="section">
+      <header class="sec-head reveal">
+        <p class="eyebrow">Chapter I</p>
+        <h2>Counting every second</h2>
+        <div class="ornament"><span></span><i></i><span></span></div>
+      </header>
+      <div class="countdown reveal" id="countdown-box">
+        <div class="cd"><span id="cd-d">00</span><small>Days</small></div>
+        <div class="cd"><span id="cd-h">00</span><small>Hours</small></div>
+        <div class="cd"><span id="cd-m">00</span><small>Minutes</small></div>
+        <div class="cd"><span id="cd-s">00</span><small>Seconds</small></div>
+      </div>
+      <p class="lead reveal" id="cd-msg"></p>
+    </section>
+
+    <!-- GALLERY -->
+    <section id="gallery" class="section wide">
+      <header class="sec-head reveal">
+        <p class="eyebrow">Chapter II</p>
+        <h2>My favourite views</h2>
+        <div class="ornament"><span></span><i></i><span></span></div>
+        <p class="lead">All of them have you in them.</p>
+      </header>
+      <div class="gallery" id="gallery-grid"></div>
+    </section>
+
+    <!-- REASONS -->
+    <section id="reasons" class="section">
+      <header class="sec-head reveal">
+        <p class="eyebrow">Chapter III</p>
+        <h2>Reasons I love you</h2>
+        <div class="ornament"><span></span><i></i><span></span></div>
+        <p class="lead">Tap a card to reveal it.</p>
+      </header>
+      <div class="cards" id="cards"></div>
+    </section>
+
+    <!-- STORY -->
+    <section id="story" class="section">
+      <header class="sec-head reveal">
+        <p class="eyebrow">Chapter IV</p>
+        <h2>Our little story</h2>
+        <div class="ornament"><span></span><i></i><span></span></div>
+      </header>
+      <div class="timeline" id="timeline"><div class="tl-line"><div class="tl-fill" id="tl-fill"></div></div></div>
+    </section>
+
+    <!-- BALLOONS -->
+    <section id="balloons" class="section">
+      <header class="sec-head reveal">
+        <p class="eyebrow">Chapter V</p>
+        <h2>Little surprises</h2>
+        <div class="ornament"><span></span><i></i><span></span></div>
+        <p class="lead">Pop a balloon. Each one is hiding something.</p>
+      </header>
+      <div class="balloon-field" id="balloon-field"></div>
+      <div class="surprise-box" id="surprise-box">
+        <p class="eyebrow" id="surprise-count">Your surprises</p>
+        <p class="surprise-empty" id="surprise-empty">Pop a balloon and catch what falls out</p>
+        <ol class="surprise-list" id="surprise-list" aria-live="polite"></ol>
+      </div>
+    </section>
+
+    <!-- CAKE -->
+    <section id="cake" class="section">
+      <header class="sec-head reveal">
+        <p class="eyebrow">Chapter VI</p>
+        <h2>Make a wish</h2>
+        <div class="ornament"><span></span><i></i><span></span></div>
+        <p class="lead" id="cake-sub">Close your eyes, make a wish, then tap each candle, or blow into your mic.</p>
+      </header>
+      <div class="cake-wrap reveal">
+        <div class="cake-halo"></div>
+        <div class="cake" id="cake-el">
+          <div class="candles" id="candles"></div>
+        </div>
+      </div>
+      <button class="btn" id="mic-btn">Blow with your mic</button>
+      <p class="wish-msg" id="wish-msg"></p>
+    </section>
+
+    <!-- LETTER -->
+    <section id="letter" class="section">
+      <header class="sec-head reveal">
+        <p class="eyebrow">Chapter VII</p>
+        <h2>A letter for you</h2>
+        <div class="ornament"><span></span><i></i><span></span></div>
+      </header>
+      <div class="envelope-wrap reveal">
+        <button class="envelope" id="envelope" aria-label="Open the letter">
+          <span class="env-back"></span>
+          <span class="env-flap"></span>
+          <span class="env-front"></span>
+          <span class="seal" id="seal"><span id="seal-letter">P</span></span>
+        </button>
+        <p class="env-tap">Break the seal</p>
+      </div>
+      <div class="paper" id="paper">
+        <div class="paper-text" id="paper-text"></div>
+        <p class="sign" id="sign"></p>
+      </div>
+    </section>
+
+    <!-- PERSONAL MESSAGE -->
+    <section id="note" class="section">
+      <header class="sec-head reveal">
+        <p class="eyebrow">Chapter VIII</p>
+        <h2>From my heart</h2>
+        <div class="ornament"><span></span><i></i><span></span></div>
+      </header>
+      <article class="note-card" id="note-card">
+        <p class="note-greeting gold" id="note-greeting"></p>
+        <div class="note-body" id="note-body"></div>
+        <p class="note-sign" id="note-sign"></p>
+        <svg class="note-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.3 2.4 4 6.4 4c2.3 0 3.9 1.3 5.6 3.3C13.7 5.3 15.3 4 17.6 4c4 0 6 4.3 4.4 7.7C19.5 16.4 12 21 12 21z"/></svg>
+      </article>
+    </section>
+
+    <!-- GALLERY WALK -->
+    <section id="walk" class="walk">
+      <div class="walk-track" id="walk-track">
+        <div class="walk-stage outside" id="walk-stage">
+          <div class="walk-world" id="walk-world"></div>
+          <div class="walk-vignette" aria-hidden="true"></div>
+          <header class="walk-title" id="walk-title">
+            <p class="eyebrow">Chapter IX</p>
+            <h2>A walk through our gallery</h2>
+            <p>Scroll to go in. Drag to look around. Tap a frame to walk up to it.</p>
+          </header>
+          <p class="walk-hint" id="walk-hint">Scroll to open the doors</p>
+          <div class="popcorn" aria-hidden="true">
+            <svg viewBox="0 0 120 140">
+              <defs><clipPath id="pc-cup"><path d="M14,52 L106,52 L94,136 L26,136 Z"/></clipPath></defs>
+              <g class="pc-pop">
+                <circle cx="30" cy="48" r="13"/><circle cx="48" cy="36" r="15"/><circle cx="70" cy="34" r="15"/><circle cx="90" cy="46" r="13"/>
+                <circle cx="58" cy="22" r="12"/><circle cx="38" cy="22" r="9"/><circle cx="80" cy="20" r="10"/><circle cx="20" cy="38" r="8"/><circle cx="100" cy="34" r="8"/>
+              </g>
+              <g clip-path="url(#pc-cup)">
+                <rect x="0" y="50" width="120" height="90" fill="#fff6f0"/>
+                <g fill="#e0405f"><rect x="18" y="50" width="12" height="90"/><rect x="42" y="50" width="12" height="90"/><rect x="66" y="50" width="12" height="90"/><rect x="90" y="50" width="12" height="90"/></g>
+                <rect x="0" y="50" width="120" height="90" fill="url(#pc-shade)"/>
+              </g>
+              <linearGradient id="pc-shade" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".25"/><stop offset=".45" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
+              <ellipse cx="60" cy="94" rx="27" ry="17" fill="#fff6f0" stroke="#f3dfaf" stroke-width="2.5"/>
+              <text x="60" y="92" text-anchor="middle" class="pc-t">for two</text>
+              <path d="M60,104 c-4,-4 -9,-4 -9,0 c0,3 9,8 9,8 c0,0 9,-5 9,-8 c0,-4 -5,-4 -9,0 Z" fill="#e0405f"/>
+            </svg>
+          </div>
+          <div class="cinema-ui" id="cinema-ui" hidden>
+            <button id="cinema-play">Pause</button>
+            <button id="cinema-next">Next video</button>
+          </div>
+          <button class="walk-gyro" id="walk-gyro" hidden>Look around by moving your phone</button>
+          <div class="walk-ui" id="walk-ui" hidden>
+            <button class="walk-close" id="walk-close" aria-label="Step back">×</button>
+            <button class="walk-nav prev" id="walk-prev" aria-label="Previous frame">‹</button>
+            <button class="walk-nav next" id="walk-next" aria-label="Next frame">›</button>
+            <p class="walk-count"><span id="walk-count"></span><small>Tap anywhere to step back</small></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div class="monogram" id="monogram">P</div>
+      <p id="footer-text">Made with all my love</p>
+      <button class="btn ghost" id="again-btn">Celebrate again</button>
+    </footer>
+  </main>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" hidden>
+    <button class="lb-close" id="lb-close" aria-label="Close">×</button>
+    <button class="lb-nav prev" id="lb-prev" aria-label="Previous">‹</button>
+    <figure>
+      <img id="lb-img" alt="" />
+      <figcaption><span id="lb-cap"></span><small id="lb-count"></small></figcaption>
+    </figure>
+    <button class="lb-nav next" id="lb-next" aria-label="Next">›</button>
+  </div>
+
+  <audio id="music" loop preload="auto"></audio>
+
+  <script src="script.js"></script>
+  <script src="unlock.js"></script>
+</body>
+</html>
