@@ -13,9 +13,9 @@
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     W = innerWidth; H = innerHeight;
-    [canvas, bokehCanvas].forEach((c) => { c.width = W * DPR; c.height = H * DPR; });
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    bokehCanvas.width = W; bokehCanvas.height = H;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    bctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   }
 
   function heartPath(c, s) {
@@ -122,10 +122,22 @@
     ph: rand(0, Math.PI * 2), sp: rand(0.005, 0.02),
     s: pick(sprites), a: rand(0.25, 0.8),
   }));
-  (function drawBokeh() {
+  let lastBokeh = 0;
+  const bokehHidden = () => {
+    if (document.hidden) return true;
+    const st = document.getElementById("walk-stage");
+    if (!st) return false;
+    const r = st.getBoundingClientRect();
+    return r.top <= 0 && r.bottom >= innerHeight;
+  };
+  (function drawBokeh(now = 0) {
+    if (!reduceMotion) requestAnimationFrame(drawBokeh);
+    if (now - lastBokeh < 32 || bokehHidden()) return;
+    const k = lastBokeh ? Math.min(3, (now - lastBokeh) / 16.7) : 1; // keep the same speed at the lower frame rate
+    lastBokeh = now;
     bctx.clearRect(0, 0, W, H);
     for (const m of motes) {
-      m.y -= m.vy; m.x += m.vx; m.ph += m.sp;
+      m.y -= m.vy * k; m.x += m.vx * k; m.ph += m.sp * k;
       if (m.y < -50) { m.y = H + 50; m.x = rand(0, W); }
       if (m.x < -50) m.x = W + 50; if (m.x > W + 50) m.x = -50;
       const tw = (Math.sin(m.ph) + 1) / 2;
@@ -133,7 +145,6 @@
       const d = m.r * 2;
       bctx.drawImage(m.s, m.x - m.r, m.y - m.r, d, d);
     }
-    if (!reduceMotion) requestAnimationFrame(drawBokeh);
   })();
 
   /* =================== SPARKLE TRAIL =================== */
@@ -160,7 +171,12 @@
     const p = Math.min(1, Math.max(0, (innerHeight * 0.65 - r.top) / r.height));
     tlFill.style.transform = `scaleY(${p})`;
   }
-  addEventListener("scroll", onScroll, { passive: true });
+  let scrollQueued = false;
+  addEventListener("scroll", () => {
+    if (scrollQueued) return;
+    scrollQueued = true;
+    requestAnimationFrame(() => { scrollQueued = false; onScroll(); });
+  }, { passive: true });
 
   /* Everything below needs her content, which unlock.js unscrambles after the password */
   window.startBirthday = (C) => {
@@ -395,7 +411,7 @@
       $("#hero").classList.add("go");
       petals(4500);
     }, holdUntil);
-    setTimeout(() => { garden.innerHTML = ""; }, holdUntil + 2500);
+    setTimeout(() => { garden.innerHTML = ""; intro.classList.add("done"); }, holdUntil + 2500);
     setTimeout(cannons, holdUntil + 3200);
   }
 
@@ -595,7 +611,9 @@
   const balloonSVG = (i, [c1, c2, c3]) =>
     `<svg viewBox="0 0 100 190" aria-hidden="true"><defs>` +
     `<radialGradient id="bl${i}" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="${c1}"/><stop offset=".45" stop-color="${c2}"/><stop offset="1" stop-color="${c3}"/></radialGradient>` +
-    `<radialGradient id="bh${i}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>` +
+    `<radialGradient id="bh${i}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>` +
+    `<radialGradient id="bs${i}"><stop offset=".55" stop-color="#000" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>` +
+    `<ellipse cx="56" cy="74" rx="44" ry="52" fill="url(#bs${i})"/>` +
     `<path class="b-string" d="M50,124 c-7,10 7,16 0,26 c-7,10 7,16 0,26 c-5,7 2,10 -1,14" fill="none" stroke="rgba(243,223,175,.75)" stroke-width="1.2"/>` +
     `<path d="M50,4 C78,4 96,26 96,52 C96,84 70,112 53,118 L50,119 L47,118 C30,112 4,84 4,52 C4,26 22,4 50,4 Z" fill="url(#bl${i})"/>` +
     `<path d="M14,64 C18,92 38,110 50,116" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="3" stroke-linecap="round"/>` +
@@ -759,8 +777,7 @@
   ${ledge.join("")}
   <!-- the top: little pearls and the warm candle glow -->
   ${[-58, -40, 40, 58].map((dx, i) => pearl(T.cx + dx, T.cy + (i % 3 ? 4 : 1), 2.8)).join("")}
-  <ellipse class="cake-glow" cx="160" cy="110" rx="120" ry="70" fill="url(#ck-glow)"/>
-</svg>`;
+</svg><div class="cake-glow"></div>`;
     cakeEl.insertAdjacentHTML("afterbegin", svg);
   })();
 
@@ -1094,6 +1111,9 @@
     return { x: f.left ? -walk.halfW + d : walk.halfW - d, y: f.cy, z: f.cz, yaw: f.left ? -90 : 90, pitch: 0 };
   }
 
+  // Writes a style only when it changes (the gallery has a lot of pieces)
+  const setVis = (el, v) => { if (el._vis !== v) { el._vis = v; el.style.visibility = v; } };
+  const setOp = (el, v) => { if (el._op !== v) { el._op = v; el.style.opacity = v; } };
   function render() {
     if (!walk) return;
     const inHall = eye.z < 0 && eye.z > -walk.Lh;
@@ -1119,18 +1139,19 @@
       const hiddenRoom = s.kind === "cine" && beforeCurtains && eye.z > -walk.Lh + 1200;
       s.els.forEach((el, k) => {
         const side = k === 0 ? "left" : k === 1 ? "right" : "";
-        el.style.visibility = behind || hiddenRoom || (side && side === beyond) ? "hidden" : "";
+        setVis(el, behind || hiddenRoom || (side && side === beyond) ? "hidden" : "");
       });
     }
     const outsideHidden = eye.z < -300;
-    for (const el of walk.outside) el.style.visibility = outsideHidden ? "hidden" : "";
-    walk.leafL.style.visibility = walk.leafR.style.visibility = eye.z < -walk.doorW ? "hidden" : "";
-    for (const el of walk.cineEls) el.style.visibility = beforeCurtains && eye.z > -walk.Lh + 1200 ? "hidden" : "";
+    for (const el of walk.outside) setVis(el, outsideHidden ? "hidden" : "");
+    const leaves = eye.z < -walk.doorW ? "hidden" : "";
+    setVis(walk.leafL, leaves); setVis(walk.leafR, leaves);
+    for (const el of walk.cineEls) setVis(el, beforeCurtains && eye.z > -walk.Lh + 1200 ? "hidden" : "");
     walk.frames.forEach((f, i) => {
-      f.el.style.visibility = (beyond && (f.left ? "left" : "right") === beyond) || pastCurtains ? "hidden" : "";
+      setVis(f.el, (beyond && (f.left ? "left" : "right") === beyond) || pastCurtains ? "hidden" : "");
       const dist = Math.hypot((f.left ? -walk.halfW : walk.halfW) - eye.x, f.cz - eye.z);
       const o = mode === "walk" ? clamp(1 - (dist - 1400) / 1800, 0.08, 1) : (i === focusIndex ? 1 : clamp(1 - (dist - 900) / 900, 0.15, 0.9));
-      f.el.style.opacity = o.toFixed(2);
+      setOp(f.el, o.toFixed(2));
       f.el.classList.toggle("focused", i === focusIndex && mode === "focus");
     });
   }
@@ -1481,7 +1502,17 @@
   }
 
   buildWalk();
-  addEventListener("scroll", () => requestAnimationFrame(followScroll), { passive: true });
+  let walkQueued = false;
+  addEventListener("scroll", () => {
+    if (walkQueued) return;
+    walkQueued = true;
+    requestAnimationFrame(() => {
+      walkQueued = false;
+      const r = walkTrack.getBoundingClientRect();
+      if (r.bottom < -innerHeight || r.top > innerHeight * 2) return;
+      followScroll();
+    });
+  }, { passive: true });
   let walkResize = null;
   addEventListener("resize", () => { clearTimeout(walkResize); walkResize = setTimeout(buildWalk, 200); });
 
@@ -1496,6 +1527,12 @@
   }, { passive: false });
 
   $("#again-btn").addEventListener("click", () => { cannons(); rain(2500); });
+
+  /* =================== PAUSE WHAT'S OFF SCREEN =================== */
+  const offIO = new IntersectionObserver((entries) => {
+    entries.forEach((en) => en.target.classList.toggle("off-screen", !en.isIntersecting));
+  }, { rootMargin: "300px 0px" });
+  document.querySelectorAll("main > section, main > footer").forEach((el) => offIO.observe(el));
 
   /* =================== SCROLL REVEALS =================== */
   const io = new IntersectionObserver((entries) => {
