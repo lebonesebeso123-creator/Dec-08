@@ -1155,8 +1155,19 @@
       f.el.classList.toggle("focused", i === focusIndex && mode === "focus");
     });
   }
+  // As soon as she reaches the gallery, download the movie's clips in order in the background
+  let videosWarming = false;
+  async function warmVideos() {
+    if (videosWarming || typeof window.vaultFetch !== "function") return;
+    videosWarming = true;
+    for (const v of (C.videos || [])) {
+      const src = typeof v === "string" ? v : v && v.src;
+      if (src && src.startsWith("vault/")) await window.vaultFetch(src);
+    }
+  }
   function followScroll() {
     if (!walk || mode !== "walk") return;
+    if (!videosWarming && walkTrack.getBoundingClientRect().top < innerHeight * 1.5) warmVideos();
     Object.assign(eye, pathPose());
     render();
     const { d, c, m } = phases();
@@ -1247,7 +1258,14 @@
   // Plays clip i; resolves when it ends, is skipped, or can't play on this device
   async function clip(i, tok) {
     const v = scr.v;
+    const slow = setTimeout(() => {
+      scr.card.className = "scr-card intro";
+      scr.card.innerHTML = `<p class="screen-sub">One moment, the next scene is on its way…</p>`;
+      void scr.card.offsetWidth; scr.card.classList.add("show");
+    }, 1500);
     const src = await loadVideo(i);
+    clearTimeout(slow);
+    scr.card.classList.remove("show");
     loadVideo(i + 1); // get the next one ready while this one plays
     if (stopped(tok) || !src) return;
     v.src = src;

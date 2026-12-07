@@ -8,11 +8,12 @@
   const fine = matchMedia("(pointer: fine)").matches;
   if (fine) setTimeout(() => pw.focus(), 1200);
 
-  const getBytes = async (url) => {
+  const fetched = {}; // downloads already started, so nothing is fetched twice
+  const getBytes = (url) => fetched[url] || (fetched[url] = (async () => {
     const r = await fetch(url);
     if (!r.ok) throw new Error(`Could not load ${url}`);
     return new Uint8Array(await r.arrayBuffer());
-  };
+  })().catch((e) => { delete fetched[url]; throw e; }));
   const lockInfo = fetch("vault/lock.json").then((r) => r.json());
   const content = getBytes("vault/content.bin");
   lockInfo.catch(() => {}); content.catch(() => {});
@@ -78,8 +79,14 @@
       // Photos and the song open now; videos are big, so each one opens only when it's about to play
       await Promise.all(Object.entries(types).filter(([, type]) => !type.startsWith("video/")).map(async ([name, type]) => {
         urls[name] = URL.createObjectURL(new Blob([await open(key, await getBytes(name))], { type }));
+        delete fetched[name]; // the unlocked copy is all that's needed now
       }));
-      window.vaultOpen = async (name) => URL.createObjectURL(new Blob([await open(key, await getBytes(name))], { type: types[name] }));
+      window.vaultFetch = (name) => getBytes(name).catch(() => {});
+      window.vaultOpen = async (name) => {
+        const url = URL.createObjectURL(new Blob([await open(key, await getBytes(name))], { type: types[name] }));
+        delete fetched[name];
+        return url;
+      };
       const swap = (v) => typeof v === "string" ? (urls[v] || v)
         : Array.isArray(v) ? v.map(swap)
         : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, swap(x)]))
