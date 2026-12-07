@@ -1009,3 +1009,7 @@ body.locked .float-hearts { display: none; }
 /* While she's watching the movie, nothing drifts across the screen */
 .float-hearts, #fx { transition: opacity .8s ease; }
 body.at-movie .float-hearts, body.at-movie #fx { opacity: 0; }
+/* Chrome/Edge on Windows can hand a playing video to the graphics card as a separate "overlay",
+   which lands off-centre (and in front of the curtains) inside this 3D cinema. A barely-there
+   opacity and filter keep the browser drawing it in its proper place on the screen. */
+.walk-screen.playing video { opacity: .99; filter: contrast(1.01); }
