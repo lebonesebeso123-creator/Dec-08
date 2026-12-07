@@ -1005,3 +1005,7 @@ body.locked .float-hearts { display: none; }
 /* Performance: sections that are off screen pause their decorative animations */
 .off-screen, .off-screen * { animation-play-state: paused !important; }
 #intro.done { display: none; }
+
+/* While she's watching the movie, nothing drifts across the screen */
+.float-hearts, #fx { transition: opacity .8s ease; }
+body.at-movie .float-hearts, body.at-movie #fx { opacity: 0; }

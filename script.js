@@ -1030,20 +1030,25 @@
     const curL = add("walk-curtain left", halfW, halfH * 2, `translate3d(${-halfW}px, ${-halfH}px, ${-Lh}px)`);
     const curR = add("walk-curtain right", halfW, halfH * 2, `translate3d(0px, ${-halfH}px, ${-Lh}px)`);
 
-    // The cinema: rows of seats, the screen at the far end
-    const seatZ = -(Lh + Lc * 0.4), seatEyeY = Math.round(halfH * 0.32);
+    // The cinema: she walks down the aisle between the rows to the front row, close enough
+    // that the screen fills most of the view with nothing in front of it
+    const scrW = Math.round(halfW * 1.84), scrH = Math.round(scrW * 9 / 16);
+    const seatDist = Math.round(clamp(Math.max((scrW * P) / (innerWidth * 0.8), (scrH * P) / (innerHeight * 0.72)), 420, Lc * 0.6));
+    const seatZ = -(Lh + Lc) + seatDist, seatEyeY = Math.round(halfH * 0.32);
     const sw = 64, sh = Math.round(halfH * 0.55), perRow = Math.floor((halfW * 2 - 60) / (sw + 10));
     const cineEls = [];
-    for (let r = 0; r < 4; r++) {
-      const z = seatZ - 260 - r * 230;
+    for (let r = 0; r < 5; r++) {
+      const z = seatZ + 90 + r * 230;
+      if (z > -Lh - 300) break;
       for (let s = 0; s < perRow; s++) {
         const x = -halfW + 30 + s * (sw + 10) + (r % 2 ? 18 : 0);
-        if (x + sw > halfW - 20) continue;
-        cineEls.push(add("walk-seat", sw, sh, `translate3d(${x}px, ${halfH - sh}px, ${z}px)`,
-          `<i class="s-back"><b>♥</b></i><i class="s-cush"></i><i class="s-arm l"></i><i class="s-arm r"></i><small>${String.fromCharCode(68 - r)}${s + 1}</small>`));
+        if (x + sw > halfW - 20 || Math.abs(x + sw / 2) < 62) continue; // keep the middle aisle clear
+        const seat = add("walk-seat", sw, sh, `translate3d(${x}px, ${halfH - sh}px, ${z}px)`,
+          `<i class="s-back"><b>♥</b></i><i class="s-cush"></i><i class="s-arm l"></i><i class="s-arm r"></i><small>${String.fromCharCode(65 + r)}${s + 1}</small>`);
+        seat._z = z;
+        cineEls.push(seat);
       }
     }
-    const scrW = Math.round(halfW * 1.84), scrH = Math.round(scrW * 9 / 16);
     const scrY = -halfH + Math.round(halfH * 0.12);
     const screen = add("walk-screen", scrW, scrH, `translate3d(${-scrW / 2}px, ${scrY}px, ${-(Lh + Lc) + 4}px)`,
       `<video playsinline preload="none"></video>` +
@@ -1146,7 +1151,7 @@
     for (const el of walk.outside) setVis(el, outsideHidden ? "hidden" : "");
     const leaves = eye.z < -walk.doorW ? "hidden" : "";
     setVis(walk.leafL, leaves); setVis(walk.leafR, leaves);
-    for (const el of walk.cineEls) setVis(el, beforeCurtains && eye.z > -walk.Lh + 1200 ? "hidden" : "");
+    for (const el of walk.cineEls) setVis(el, (beforeCurtains && eye.z > -walk.Lh + 1200) || el._z > eye.z - 30 ? "hidden" : "");
     walk.frames.forEach((f, i) => {
       setVis(f.el, (beyond && (f.left ? "left" : "right") === beyond) || pastCurtains ? "hidden" : "");
       const dist = Math.hypot((f.left ? -walk.halfW : walk.halfW) - eye.x, f.cz - eye.z);
@@ -1376,6 +1381,7 @@
     movie.seated = on;
     cinemaUI.hidden = !on || !videos.length;
     walkStage.classList.toggle("seated", on);
+    document.body.classList.toggle("at-movie", on); // no hearts or confetti drifting over the film
     if (!videos.length) return;
     if (on) {
       if (!movie.started) runMovie();
